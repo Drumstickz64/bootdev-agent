@@ -1,4 +1,6 @@
 .env
+calculator/**/*.txt
+!calculator/lorem.txt
 
 # Python-generated files
 __pycache__/
