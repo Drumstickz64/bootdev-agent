@@ -42,7 +42,7 @@ def main() -> None:
         else:
             printer.verbose("Usage metadata not available")
 
-    except AppException as ex:
+    except CliException as ex:
         print(f"error: {ex}", file=sys.stderr)
 
 
@@ -80,7 +80,7 @@ class Printer:
             self.message(msg)
 
 
-class AppException(Exception):
+class CliException(Exception):
     pass
 
 
