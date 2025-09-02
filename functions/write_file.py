@@ -19,5 +19,5 @@ def _write_file_unchecked(working_directory: str, file_path: str, content: str) 
 
     with open(file_path_res, "w") as f:
         f.write(content)
-    
+
     return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'

@@ -15,7 +15,7 @@ def _get_file_content_unchecked(working_directory: str, file_path: str) -> str:
     file_path_res = working_directory_res.joinpath(file_path).resolve()
     if working_directory_res not in file_path_res.parents:
         return f'Error: Cannot read "{file_path}" as it is outside the permitted working directory'
-    
+
     if not file_path_res.is_file():
         return f'Error: File not found or is not a regular file: "{file_path}"'
 
@@ -24,5 +24,5 @@ def _get_file_content_unchecked(working_directory: str, file_path: str) -> str:
         if len(content) > config.MAX_FILE_LENGTH:
             content = content[:-1]
             content += f'[...File "{file_path}" truncated at {config.MAX_FILE_LENGTH} characters]'
-        
+
         return content
