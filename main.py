@@ -78,41 +78,66 @@ def main() -> None:
         )
 
         client = genai.Client(api_key=env.api_key)
-        messages = types.Content(role="user", parts=[types.Part(text=args.prompt)])
-        response = client.models.generate_content(
-            model="gemini-2.0-flash-001", contents=messages, config=configuration
-        )
 
-        printer.verbose(f"Usage prompt: {args.prompt}\n")
+        messages = [
+            types.Content(role="user", parts=[types.Part.from_text(text=args.prompt)])
+        ]
 
-        if response.function_calls is not None and len(response.function_calls) > 0:
-            for function_call in response.function_calls:
-                function_call_result = call_function(function_call, printer)
-
-                try:
-                    printer.verbose(
-                        f"-> {function_call_result.parts[0].function_response.response}"
-                    )
-                except (AttributeError, IndexError, KeyError, TypeError) as ex:
-                    raise Exception(
-                        f"FATAL: Function call response was malformed: {ex}"
-                    )
-
-        elif response.text is not None:
-            printer.message(response.text)
-
-        else:
-            printer.error("No useful response was returned from the model.")
-
-        if response.usage_metadata is not None:
-            printer.verbose(
-                f"Prompt tokens: {response.usage_metadata.prompt_token_count or 'Not available'}"
+        for _ in range(20):
+            response = client.models.generate_content(
+                model="gemini-2.0-flash-001", contents=messages, config=configuration
             )
-            printer.verbose(
-                f"Response tokens: {response.usage_metadata.candidates_token_count or 'Not available'}"
-            )
-        else:
-            printer.verbose("Usage metadata not available")
+
+            printer.verbose(f"Usage prompt: {args.prompt}\n")
+
+            for candidate in response.candidates:
+                messages.append(candidate.content)
+
+            if response.function_calls is not None:
+                function_responses: list[types.Part] = []
+                for function_call in response.function_calls:
+                    try:
+                        function_call_result = call_function(function_call, printer)
+                        printer.verbose(
+                            f"-> {function_call_result.parts[0].function_response.response}"
+                        )
+                        function_responses.append(
+                            types.Part.from_function_response(
+                                name=function_call.name,
+                                response=function_call_result.parts[
+                                    0
+                                ].function_response.response,
+                            )
+                        )
+
+                    except (AttributeError, IndexError, KeyError, TypeError) as ex:
+                        raise Exception(
+                            f"FATAL: Function call response was malformed: {ex}"
+                        )
+
+                messages.append(
+                    types.Content(
+                        role="user",
+                        parts=function_responses,
+                    )
+                )
+
+            elif response.text is not None:
+                printer.message(response.text)
+                break
+
+            else:
+                printer.error("No useful response was returned from the model.")
+
+            if response.usage_metadata is not None:
+                printer.verbose(
+                    f"Prompt tokens: {response.usage_metadata.prompt_token_count or 'Not available'}"
+                )
+                printer.verbose(
+                    f"Response tokens: {response.usage_metadata.candidates_token_count or 'Not available'}"
+                )
+            else:
+                printer.verbose("Usage metadata not available")
 
     except CliException as ex:
         print(f"error: {ex}", file=sys.stderr)
